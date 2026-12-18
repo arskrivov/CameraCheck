@@ -1,0 +1,3 @@
+opencv-python>=4.10   # GUI build: needed for the interactive `calibrate` window
+numpy>=1.26
+openai>=1.80

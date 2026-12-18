@@ -1,0 +1,51 @@
+# Copy to config.toml and edit.  The OpenAI key is NOT stored here:
+# set the environment variable OPENAI_API_KEY instead.
+
+[camera]
+index = 0            # `python -m screenwatch cameras` lists indices
+width = 1920
+height = 1080
+fourcc = "MJPG"      # the N60 does 1080p@30 only in MJPG
+warmup_frames = 20   # frames discarded at start so auto-exposure settles
+flush_frames = 5     # stale frames dropped before every photo
+# exposure = -6      # uncomment if the screen is blown out (white). Windows: -4..-8; Linux: ~50..300
+
+[screen]
+mode = "fixed"                  # "fixed": corners saved by `calibrate` (robust); "auto": re-detect each photo
+calibration_file = "calibration.json"
+min_output_width = 1600         # small crops are upscaled to this width before sending (0 = never)
+sharpen = true
+skip_if_unchanged_below = 0.0   # e.g. 3.0 = skip the API call when the screen barely changed (saves money)
+
+[schedule]
+interval_seconds = 120
+max_consecutive_failures = 3    # stop (and tell the phone) after this many errors in a row
+
+[openai]
+model = "gpt-5.4-mini"          # cheaper: "gpt-5.4-nano" / "gpt-5.6-luna"; smarter: "gpt-5.6-terra"
+detail = "high"                 # "original" = no downscaling (models gpt-5.4+); costs more on big images
+reasoning_effort = "low"        # "", "none", "low", "medium", "high"
+max_output_tokens = 1500        # includes reasoning tokens
+prompt = """
+This is a photo of a laptop screen taken by a webcam, already cropped and straightened.
+It may be slightly blurry. Tell me in at most 3 short sentences what is on the screen
+and anything that needs my attention (errors, finished jobs, new messages).
+If nothing needs my attention, reply exactly: NOTHING
+"""
+
+[notify]
+ntfy_topic = ""                 # e.g. "screenwatch-k3f9x2q7" (long & random: anyone who knows it can read it). Empty = off
+ntfy_server = "https://ntfy.sh"
+ntfy_token = ""                 # only for protected/self-hosted ntfy servers
+silent_reply = "NOTHING"        # answers exactly equal to this are shown on the dashboard but not pushed
+notify_errors = true
+
+[web]
+enabled = true
+host = "0.0.0.0"                # reachable from other devices on your Wi-Fi
+port = 8765
+access_key = ""                 # set a random string, then open http://<laptop-ip>:8765/?key=<it>
+
+[storage]
+data_dir = "data"               # results.jsonl + every image sent
+save_images = true
