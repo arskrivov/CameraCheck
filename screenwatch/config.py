@@ -13,7 +13,7 @@ DEFAULTS = {
                "warmup_frames": 20, "flush_frames": 5, "exposure": None},
     "screen": {"mode": "fixed", "calibration_file": "calibration.json",
                "min_output_width": 1600, "sharpen": True, "skip_if_unchanged_below": 0.0},
-    "schedule": {"interval_seconds": 120, "max_consecutive_failures": 3},
+    "schedule": {"min_interval_seconds": 100, "max_interval_seconds": 150, "max_consecutive_failures": 3},
     "openai": {"model": "gpt-5.4-mini", "detail": "high", "reasoning_effort": "low",
                "max_output_tokens": 1500, "prompt": "Describe what is on this screen in 2 sentences."},
     "notify": {"ntfy_topic": "", "ntfy_server": "https://ntfy.sh", "ntfy_token": "",
@@ -44,6 +44,10 @@ def load_config(path: str | Path) -> dict:
         raise FileNotFoundError(f"Config {p} not found. Copy config.example.toml to {p} and edit it.")
     with p.open("rb") as f:
         cfg = _merge(DEFAULTS, tomllib.load(f))
+    s = cfg["schedule"]
+    if not 0 < s["min_interval_seconds"] <= s["max_interval_seconds"]:
+        raise ValueError("[schedule] needs 0 < min_interval_seconds <= max_interval_seconds, got "
+                         f"{s['min_interval_seconds']} and {s['max_interval_seconds']}")
     cfg["_base_dir"] = str(p.resolve().parent)
     return cfg
 

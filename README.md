@@ -1,6 +1,6 @@
 # CameraCheck (screen-watcher)
 
-A webcam photographs a laptop screen every 2 minutes. The app finds the screen in the photo,
+A webcam photographs a laptop screen at a random interval of 100–150 seconds. The app finds the screen in the photo,
 straightens it, sends it to the OpenAI vision API with your prompt, and delivers the answer to your iPhone.
 
 ```
@@ -103,7 +103,7 @@ gpt-5.x):
 | gpt-5.6-sol / gpt-5.5 | $0.0257 | **$2.57** |
 | gpt-6-astra | $0.0475 | **$4.75** |
 
-At one photo every 2 minutes, 100 images ≈ 3.3 hours, so a full 8-hour day ≈ 240 images ≈ **$0.93** with gpt-5.4-mini.
+At one photo every 100–150 s (random, average 125 s), 100 images ≈ 3.5 hours, so a full 8-hour day ≈ 230 images ≈ **$0.89** with gpt-5.4-mini.
 The real cost of each call (from the API's own token counts) is shown in the console, on the dashboard, and
 in `data/results.jsonl`. To spend less, set `skip_if_unchanged_below = 3.0`: the API is then skipped when
 the screen hasn't changed.

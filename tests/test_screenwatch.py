@@ -166,3 +166,22 @@ def test_end_to_end_run_once_against_fake_openai(tmp_path):
     rec = json.loads((tmp_path / "data" / "results.jsonl").read_text().splitlines()[-1])
     assert rec["input_tokens"] == 2700 and rec["size"].startswith("1600x")
     assert rec["cost_usd"] == pytest.approx((2700 * 0.75 + 120 * 4.5) / 1e6, abs=1e-6)
+
+
+def test_pick_interval_is_random_within_bounds():
+    import random
+    from screenwatch.__main__ import pick_interval
+    rng = random.Random(42)
+    sched = {"min_interval_seconds": 100, "max_interval_seconds": 150}
+    waits = [pick_interval(sched, rng) for _ in range(2000)]
+    assert all(100 <= w <= 150 for w in waits)
+    assert min(waits) < 105 and max(waits) > 145 and len(set(waits)) > 1900
+
+
+def test_config_rejects_min_above_max(tmp_path):
+    from screenwatch.config import load_config
+    cfg = (ROOT / "config.example.toml").read_text().replace("min_interval_seconds = 100",
+                                                              "min_interval_seconds = 200")
+    (tmp_path / "c.toml").write_text(cfg)
+    with pytest.raises(ValueError, match="min_interval_seconds"):
+        load_config(tmp_path / "c.toml")

@@ -18,7 +18,9 @@ sharpen = true
 skip_if_unchanged_below = 0.0   # e.g. 3.0 = skip the API call when the screen barely changed (saves money)
 
 [schedule]
-interval_seconds = 120
+# wait a random time between these two before each photo (set both equal for a fixed interval)
+min_interval_seconds = 100
+max_interval_seconds = 150
 max_consecutive_failures = 3    # stop (and tell the phone) after this many errors in a row
 
 [openai]

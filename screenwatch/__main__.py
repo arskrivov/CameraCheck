@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import random
 import sys
 import time
 from datetime import datetime
@@ -20,6 +21,11 @@ from . import costs
 from .camera import Camera, list_cameras
 from .config import load_calibration, load_config, resolve, save_calibration
 from .detect import draw_overlay, find_screen, order_corners, quad_size, warp_screen
+
+
+def pick_interval(schedule: dict, rng: random.Random = random) -> float:
+    """Random wait (seconds) before the next photo, uniform in [min, max]."""
+    return rng.uniform(schedule["min_interval_seconds"], schedule["max_interval_seconds"])
 
 
 def log(msg: str) -> None:
@@ -142,8 +148,9 @@ def cmd_cost(cfg, args):
         detail = args.detail if args.detail in costs.MODELS[model].detail_limits else "high"
         e = costs.estimate(model, w, h, detail, args.prompt_tokens, args.output_tokens, args.n)
         print(f"{model:<15}{e['image_tokens']:>11}{'$%.5f' % e['per_request']:>12}{'$%.3f' % e['total']:>12}")
-    hours = args.n * cfg["schedule"]["interval_seconds"] / 3600
-    print(f"\n{args.n} images at one per {cfg['schedule']['interval_seconds']} s = {hours:.1f} hours of watching.")
+    lo, hi = cfg["schedule"]["min_interval_seconds"], cfg["schedule"]["max_interval_seconds"]
+    hours = args.n * (lo + hi) / 2 / 3600
+    print(f"\n{args.n} images at one every {lo}-{hi} s (avg {(lo + hi) / 2:.0f} s) ≈ {hours:.1f} hours of watching.")
 
 
 def cmd_placement(cfg, args):
@@ -198,11 +205,11 @@ def cmd_run(cfg, args):
     elif scfg["mode"] != "auto":
         raise SystemExit(f"[screen] mode must be 'fixed' or 'auto', got {scfg['mode']!r}")
 
-    interval = cfg["schedule"]["interval_seconds"]
+    lo, hi = cfg["schedule"]["min_interval_seconds"], cfg["schedule"]["max_interval_seconds"]
     max_fail = cfg["schedule"]["max_consecutive_failures"]
     failures, prev_small = 0, None
-    state.set_status(f"running · every {interval}s · {ocfg['model']}")
-    log(f"watching every {interval}s with {ocfg['model']} (Ctrl+C to stop)")
+    state.set_status(f"running · every {lo}-{hi}s · {ocfg['model']}")
+    log(f"watching every {lo}-{hi}s (random) with {ocfg['model']} (Ctrl+C to stop)")
     next_t = time.monotonic()
     try:
         while True:
@@ -267,7 +274,9 @@ def cmd_run(cfg, args):
                     raise SystemExit(f"Stopping after {failures} consecutive errors. Last: {msg}")
             if args.once:
                 break
-            next_t += interval
+            wait = pick_interval(cfg["schedule"])
+            log(f"next photo in {wait:.0f}s")
+            next_t += wait
             time.sleep(max(0.0, next_t - time.monotonic()))
     except KeyboardInterrupt:
         log("stopped")
